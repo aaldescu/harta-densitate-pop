@@ -11,7 +11,8 @@ set -euo pipefail
 ENV_FILE="$(cd "$(dirname "$0")/.." && pwd)/.env"
 [ -f "$ENV_FILE" ] && set -a && . "$ENV_FILE" && set +a
 
-URL="${URL:?Setează URL în .env sau în comandă (ex: URL=https://densitatepop.previewrun.de)}"
+# UPLOAD_URL = direct la backend-ul expus (ex: http://IP:8000). Fallback pe URL.
+URL="${UPLOAD_URL:-${URL:?Setează UPLOAD_URL în .env (ex: UPLOAD_URL=http://IP:8000)}}"
 TOKEN="${TOKEN:-${UPLOAD_TOKEN:?Setează TOKEN sau UPLOAD_TOKEN (în .env sau în comandă)}}"
 DATA="$(cd "$(dirname "$0")/../data" && pwd)"
 
