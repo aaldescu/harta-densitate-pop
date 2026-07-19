@@ -99,18 +99,21 @@ async def catchment_isochrone(
         "polygons": True,
     }
     try:
-        async with httpx.AsyncClient(timeout=15.0) as client:
-            resp = await client.get(
-                f"{settings.valhalla_url.rstrip('/')}/isochrone",
-                params={"json": json.dumps(payload)},
+        async with httpx.AsyncClient(timeout=20.0) as client:
+            # POST cu body JSON (GET cu ?json= codează spațiile ca '+' → 400 la Valhalla).
+            resp = await client.post(
+                f"{settings.valhalla_url.rstrip('/')}/isochrone", json=payload
             )
-            resp.raise_for_status()
-            fc = resp.json()
     except httpx.HTTPError as e:
         raise HTTPException(
             status_code=503,
-            detail=f"Valhalla indisponibil ({e}). Pornește serviciul (docker compose up valhalla).",
+            detail=f"Valhalla inaccesibil ({e}). Pornește-l: docker compose --profile routing up -d valhalla",
         )
+    if resp.status_code != 200:
+        raise HTTPException(
+            status_code=502, detail=f"Valhalla a respins cererea ({resp.status_code}): {resp.text[:300]}"
+        )
+    fc = resp.json()
 
     feat = fc["features"][0]
     poly = feat["geometry"]
