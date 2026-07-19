@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ro">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Harta densității populației — România</title>
+  </head>
+  <body>
+    <div id="app">
+      <header id="topbar">
+        <div id="search-wrap">
+          <input id="search" type="text" placeholder="Caută județ, comună sau stradă…" autocomplete="off" />
+          <div id="results" class="hidden"></div>
+        </div>
+        <div id="layer-toggle">
+          <button data-mode="auto" class="active">Auto</button>
+          <button data-mode="uat">Comună</button>
+          <button data-mode="hex">Hexagon</button>
+        </div>
+      </header>
+      <div id="map"></div>
+      <aside id="panel" class="hidden"></aside>
+      <div id="legend"></div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,59 @@
+* { box-sizing: border-box; }
+html, body, #app { height: 100%; margin: 0; }
+body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+#app { position: relative; height: 100vh; }
+#map { position: absolute; inset: 0; }
+
+/* Bară sus */
+#topbar {
+  position: absolute; top: 12px; left: 12px; right: 12px; z-index: 2;
+  display: flex; gap: 12px; align-items: flex-start; pointer-events: none;
+}
+#topbar > * { pointer-events: auto; }
+
+#search-wrap { position: relative; width: 360px; max-width: 60vw; }
+#search {
+  width: 100%; padding: 11px 14px; border: none; border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.18); font-size: 15px;
+}
+#results {
+  position: absolute; top: 46px; left: 0; right: 0; background: #fff;
+  border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+  max-height: 60vh; overflow-y: auto;
+}
+.grup-titlu { padding: 6px 12px; font-size: 11px; text-transform: uppercase;
+  letter-spacing: .5px; color: #888; background: #f5f5f5; }
+.rezultat { padding: 9px 12px; cursor: pointer; font-size: 14px; }
+.rezultat:hover { background: #eef4fb; }
+
+#layer-toggle { display: flex; background: #fff; border-radius: 8px; overflow: hidden;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.18); }
+#layer-toggle button { border: none; background: #fff; padding: 10px 14px;
+  cursor: pointer; font-size: 14px; }
+#layer-toggle button.active { background: #2166ac; color: #fff; }
+
+/* Panou lateral */
+#panel {
+  position: absolute; top: 70px; right: 12px; z-index: 2; width: 300px;
+  background: #fff; border-radius: 10px; padding: 18px 20px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.22);
+}
+#panel.hidden, #results.hidden, .hidden { display: none; }
+#panel h2 { margin: 0 0 2px; font-size: 20px; }
+#panel .tip { color: #888; font-size: 13px; margin-bottom: 12px; }
+#panel dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; }
+#panel dt { color: #666; font-size: 13px; }
+#panel dd { margin: 0; font-weight: 600; text-align: right; }
+#panel-close { position: absolute; top: 8px; right: 10px; border: none;
+  background: none; font-size: 22px; cursor: pointer; color: #999; }
+
+/* Legendă */
+#legend {
+  position: absolute; bottom: 20px; left: 12px; z-index: 2; background: #fff;
+  padding: 10px 14px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.18);
+  font-size: 12px; line-height: 1.7;
+}
+#legend b { display: block; margin-bottom: 4px; }
+.l-rand { display: flex; align-items: center; gap: 8px; }
+.l-culoare { width: 16px; height: 16px; border-radius: 3px; display: inline-block; }

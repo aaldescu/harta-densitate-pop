@@ -1,0 +1,28 @@
+# Date descărcate (mari, nu în git)
+data/*
+!data/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Node
+node_modules/
+dist/
+.vite/
+
+# Tiles generate
+*.pmtiles
+*.mbtiles
+
+# Mediu / secrete
+.env
+*.local
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
