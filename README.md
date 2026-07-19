@@ -29,22 +29,44 @@ data/          fișierele de date (gitignored)
 - tippecanoe — `brew install tippecanoe`
 - Node 18+ (frontend)
 
-## Pornire
+## ETL — cum construiești datele (local)
+
+Tot ETL-ul rulează **local** (nu pe server) și produce 2 fișiere în `data/`:
+`harta.duckdb` (căutare + spatial) și `tiles.pmtiles` (harta). Apoi le urci în prod (vezi Deploy).
 
 ```bash
-# 1. Surse de date (limite UAT/județe + Kontur; TEMPO/RPL opțional — vezi output)
-cd etl && pip install -r requirements.txt
-python download.py
+cd etl
+pip install -r requirements.txt          # duckdb, pandas, requests…  (+ brew install gdal tippecanoe)
 
-# 2. Construiește DuckDB + PMTiles
-make all                 # = build_duckdb.py + build_tiles.sh
+# 1. Descarcă sursele în data/  (limite UAT+județe, Kontur; adaugă --osm pentru POI/Huff)
+python download.py --boundaries --kontur --osm
+#    → data/uat.gpkg, judete.gpkg, kontur_romania.gpkg, romania.osm.pbf
 
-# 3. Backend
-cd ../backend && pip install -r requirements.txt
-uvicorn app.main:app --port 8000        # → localhost:8000
+# 2. Construiește baza DuckDB + GeoJSON-uri  (reproiectare ogr2ogr, densitate, populație Kontur)
+python build_duckdb.py                   # → data/harta.duckdb (+ uat.geojson, hex.geojson)
 
-# 4. Frontend
-cd ../frontend && npm install && npm run dev   # → localhost:5173
+# 3. Generează vector tiles
+./build_tiles.sh                         # → data/tiles.pmtiles  (tippecanoe)
+
+# 4. (opțional, Faza 2c) POI concurență din OSM
+python build_poi.py                      # → tabelul `poi` în harta.duckdb (~12k magazine)
+
+# scurtătură pentru pașii 2+3:
+make all
+```
+
+**Ce trebuie să știi:**
+- Populația pe comună = **suma hexagoanelor Kontur** (total ~19,9 mil.). Fișierele oficiale RPL/TEMPO
+  descărcate erau la nivel de **județ**, nu localitate — de-aia folosim Kontur. Pentru cifre oficiale
+  pe comună trebuie tabelul RPL/TEMPO **pe localități** (alt export), apoi rulezi din nou.
+- `ST_Transform` din DuckDB e instabil pe Stereo70 → reproiectarea o face **ogr2ogr** (GDAL).
+- `download.py` mai afișează și pașii manuali pentru RPL/TEMPO (dacă vrei să-i integrezi).
+
+## Rulare local (după ETL)
+
+```bash
+cd backend && pip install -r requirements.txt && uvicorn app.main:app --port 8000
+cd ../frontend && npm install && npm run dev      # → localhost:5173
 ```
 
 ## Surse de date
