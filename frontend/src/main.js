@@ -110,16 +110,20 @@ function interactiuniStrat() {
 // --- Panou lateral ----------------------------------------------------------
 function afiseazaPanou(d) {
   const panel = document.getElementById("panel");
+  const nr = (v) => (v != null ? Number(v).toLocaleString("ro-RO") : "—");
   const dens = d.densitate != null ? Math.round(d.densitate).toLocaleString("ro-RO") : "—";
-  const pop = d.populatie != null ? d.populatie.toLocaleString("ro-RO") : "—";
+  const dom = d.populatie_domiciliu != null
+    ? `${nr(d.populatie_domiciliu)} <span class="an">(${d.an_domiciliu ?? ""})</span>`
+    : "—";
   panel.innerHTML = `
     <button id="panel-close">×</button>
     <h2>${d.nume ?? "—"}</h2>
     <div class="tip">${d.tip ?? ""} · ${d.judet_cod ?? ""}</div>
     <dl>
-      <dt>Populație</dt><dd>${pop}</dd>
+      <dt>Populație rezidentă</dt><dd>${nr(d.populatie)}</dd>
       <dt>Densitate</dt><dd>${dens} loc/km²</dd>
       <dt>Suprafață</dt><dd>${d.suprafata_kmp ? d.suprafata_kmp.toFixed(1) + " km²" : "—"}</dd>
+      <dt>După domiciliu</dt><dd>${dom}</dd>
       <dt>Sursă</dt><dd>${d.sursa ?? "—"} ${d.an_sursa ?? ""}</dd>
     </dl>`;
   panel.classList.remove("hidden");

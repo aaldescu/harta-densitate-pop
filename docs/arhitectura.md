@@ -18,8 +18,8 @@
 | Strat | Sursă | Format | Rol |
 |-------|-------|--------|-----|
 | Limite administrative (județ, UAT, sat) | [geo-spatial.org UAT poligon](https://geo-spatial.org/ghiduri/procesari-etl/administrative-boundaries/ro-admin-lau-polygon/) (ANCPI, 2025) | GeoPackage / GeoJSON | Căutare + agregare pe comună |
-| Populație de referință pe UAT | [RPL2021 rezultate definitive (INS)](https://www.recensamantromania.ro/rezultate-rpl-2021/rezultate-definitive/), tabel 1.03/1.05 | XLSX | Bază de validare + defalcări demografice |
-| **Populație anuală pe UAT** | INS TEMPO-Online, seria **POP107** | CSV/API | **Sursa principală de populație** (cea mai recentă disponibilă) |
+| **Populație rezidentă pe UAT** | [RPL2021 rezultate definitive (INS)](https://www.recensamantromania.ro/rezultate-rpl-2021/rezultate-definitive/) | XLSX | **Sursa densității** — cine locuiește efectiv (vad real). ~19,05 mil. |
+| Populație după domiciliu pe UAT | INS TEMPO-Online, seria **POP107D** | CSV | Strat secundar (trend anual). Include diaspora cu domiciliu → supraestimează prezența (~21,75 mil.) |
 | Densitate mare rezoluție | [Kontur Population România, H3 400m](https://data.humdata.org/dataset/kontur-population-romania) | GeoPackage | Heatmap de densitate reală |
 | (opțional) Populație raster | [GHS-POP 100m (JRC)](https://human-settlement.emergency.copernicus.eu/ghs_pop.php) | GeoTIFF | Calcule proprii fine |
 | Străzi + geocoding | OpenStreetMap via Nominatim / Photon | API / self-host | Căutare pe stradă |
@@ -240,7 +240,8 @@ harta-densitate-pop/
 
 ## 10. Riscuri / decizii deschise
 
-- **Matching SIRUTA:** codurile din XLSX-ul INS vs. geometriile geo-spatial.org trebuie verificate — pot exista mici neconcordanțe (UAT-uri nou-formate). Necesită un pas de validare.
+- **Matching pe NUME (nu SIRUTA):** sursele de populație (RPL, TEMPO) nu conțin cod SIRUTA, doar nume + județ. Legătura cu geometria (care are `natCode`=SIRUTA) se face pe cheia normalizată (județ + nume): fără diacritice, fără prefixe (MUNICIPIUL/COMUNA/…), majuscule. Validat pe cele 3.186 UAT reale: **0 coliziuni** de cheie. Sectoarele Bucureștiului sunt canonizate separat. `build_uat.py` raportează UAT-urile nematchate.
+- **Rezidentă vs. domiciliu:** densitatea folosește populația *rezidentă* (recensământ), corectă pentru „cine e fizic în zonă". „După domiciliu" (TEMPO) supraestimează unde e emigrație — păstrată doar ca strat informativ.
 - **Geocoding în producție = Photon self-host** (decis). Nominatim public are rate-limit inacceptabil pentru volumul de căutări pe stradă. Necesită resurse dedicate (index OSM România).
 - **Volum hexagoane:** ~toată România la 400m = sute de mii de hexagoane. Vector tiles + simplificare pe zoom rezolvă performanța; nu servim raw GeoJSON.
 - **Actualizare date:** sursa principală = TEMPO POP107 (anual), cu recensământul 2021 ca validare. Trebuie automatizat un job care reia POP107 când INS publică un an nou și recalculează densitățile.

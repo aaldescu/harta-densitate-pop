@@ -45,9 +45,10 @@ def seed_uat() -> None:
                 "tip": tip,
                 "judet_cod": cod,
                 "populatie": pop,
-                "an_sursa": 2025,
                 "sursa": "SEED",
-                "populatie_rpl": pop,
+                "an_sursa": 2021,
+                "populatie_domiciliu": int(pop * 1.14),
+                "an_domiciliu": 2025,
                 "geometry": _square(lon, lat, 0.05),
             }
         )

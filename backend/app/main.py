@@ -40,8 +40,8 @@ async def health() -> dict:
 async def area_uat(siruta: str) -> dict:
     """Detalii complete despre o comună (panoul lateral)."""
     sql = """
-        SELECT siruta, nume, tip, judet_cod, populatie, an_sursa, sursa,
-               populatie_rpl, suprafata_kmp, densitate, clasa_dens,
+        SELECT siruta, nume, tip, judet_cod, populatie, sursa, an_sursa,
+               populatie_domiciliu, an_domiciliu, suprafata_kmp, densitate, clasa_dens,
                ST_AsGeoJSON(ST_Envelope(ST_Transform(geom, 4326)))::json AS bbox
         FROM uat WHERE siruta = $1;
     """

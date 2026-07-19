@@ -12,8 +12,14 @@ import requests
 
 import config as C
 
+# Limite administrative — geo-spatial.org (URL direct, fără auth).
+GEO_BASE = "https://services.geo-spatial.org/data/administrative_boundaries"
+UAT_URL = f"{GEO_BASE}/lau/ro_admin_lau_polygon.gpkg"
+JUDET_URL = f"{GEO_BASE}/county/ro_admin_county_polygon.gpkg"
+
 # Kontur România — URL-ul conține data ediției; verifică ultima ediție pe HDX:
 # https://data.humdata.org/dataset/kontur-population-romania
+# (ediția 20231101 confirmată disponibilă)
 KONTUR_URL = (
     "https://geodata-eu-central-1-kontur-public.s3.eu-central-1.amazonaws.com/"
     "kontur_datasets/kontur_population_RO_20231101.gpkg.gz"
@@ -37,31 +43,37 @@ def _download(url: str, dest, decompress_gz: bool = False) -> None:
     print(f"  → {dest}")
 
 
+def download_boundaries() -> None:
+    _download(UAT_URL, C.UAT_FILE)
+    _download(JUDET_URL, C.JUDET_FILE)
+
+
 def download_kontur() -> None:
     _download(KONTUR_URL, C.KONTUR_FILE, decompress_gz=True)
 
 
 MANUAL = """
-Surse cu descărcare manuală (salvează în data/ cu numele din config.py):
+Surse rămase cu descărcare MANUALĂ (portaluri interactive — salvează în data/):
 
-1. Limite UAT + județe — geo-spatial.org
-   https://geo-spatial.org/ghiduri/procesari-etl/administrative-boundaries/ro-admin-lau-polygon/
-   → salvează ca data/uat.gpkg și data/judete.gpkg
+1. Populație anuală pe UAT — INS TEMPO-Online, seria POP107
+   http://statistici.insse.ro:8077/tempo-online/  → Populație și structură demografică
+   → matricea POP107D „Populația după domiciliu, pe localități"
+   → selectează: toate localitățile + ultimul an → Export CSV ca data/pop107.csv
+   Coloane așteptate în config: siruta, populatie, an (ajustează COL_TEMPO_* dacă diferă)
 
-2. Populație anuală pe UAT — INS TEMPO-Online, seria POP107
-   http://statistici.insse.ro:8077/tempo-online/  (Populație → POP107)
-   → export CSV ca data/pop107.csv
-
-3. Recensământ 2021 (referință) — INS / recensamantromania.ro
+2. Recensământ 2021 (referință) — recensamantromania.ro / INS
    https://www.recensamantromania.ro/rezultate-rpl-2021/rezultate-definitive/
-   → salvează tabelul cu populația rezidentă pe UAT ca data/rpl2021.xlsx
-
-După descărcare: verifică numele coloanelor și ajustează COL_* în etl/config.py.
+   → tabelul cu populația rezidentă pe UAT → salvează ca data/rpl2021.xlsx
+   Coloane așteptate: siruta, populatie_rezidenta (ajustează COL_RPL_*)
 """
 
 
 if __name__ == "__main__":
-    if "--kontur" in sys.argv or len(sys.argv) == 1:
+    args = sys.argv[1:]
+    do_all = not args
+    if do_all or "--boundaries" in args:
+        download_boundaries()
+    if do_all or "--kontur" in args:
         try:
             download_kontur()
         except Exception as e:  # noqa: BLE001

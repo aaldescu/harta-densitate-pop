@@ -29,13 +29,14 @@ CREATE TABLE IF NOT EXISTS uat (
   tip            text,                        -- comuna / oras / municipiu
   judet_cod      text REFERENCES judet(cod),
   geom           geometry(MultiPolygon, 3857),
-  populatie      integer,                     -- TEMPO POP107 (sursa principală)
-  an_sursa       smallint,                    -- anul cifrei (ex. 2025 / 2021)
-  sursa          text,                        -- 'TEMPO' | 'RPL2021'
-  populatie_rpl  integer,                     -- referință recensământ 2021
-  suprafata_kmp  double precision,
-  densitate      double precision,
-  clasa_dens     smallint                     -- bucket 0..N pt. colorare
+  populatie          integer,                 -- populația care dă densitatea (rezidentă)
+  sursa              text,                    -- 'RPL2021'
+  an_sursa           smallint,                -- 2021
+  populatie_domiciliu integer,               -- TEMPO POP107D (după domiciliu, secundar)
+  an_domiciliu       smallint,                -- anul cifrei TEMPO (ex. 2025)
+  suprafata_kmp      double precision,
+  densitate          double precision,        -- populatie / suprafata_kmp
+  clasa_dens         smallint                 -- bucket 0..N pt. colorare
 );
 CREATE INDEX IF NOT EXISTS idx_uat_geom ON uat USING GIST (geom);
 CREATE INDEX IF NOT EXISTS idx_uat_nume_trgm ON uat USING GIN (nume gin_trgm_ops);

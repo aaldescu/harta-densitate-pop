@@ -1,8 +1,39 @@
 """Utilitare partajate ETL."""
+import re
+import unicodedata
+
 import geopandas as gpd
 from sqlalchemy import create_engine, text
 
 from config import DATABASE_URL, SRID_AREA, SRID_STORAGE
+
+# Prefixe de tip UAT care apar în sursele de populație (RPL, TEMPO), nu în geometrie.
+_PREFIXE = ("MUNICIPIUL", "MUNICIPIU", "ORASUL", "ORAS", "COMUNA", "SECTORUL", "SECTOR")
+
+
+def _fara_diacritice(s: str) -> str:
+    # ă/â→a, î→i, ș/ş→s, ț/ţ→t prin descompunere Unicode + eliminarea semnelor.
+    return "".join(
+        c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c)
+    )
+
+
+def norm_nume(s: str, strip_prefix: bool = False) -> str:
+    """Normalizează un nume pentru matching: fără diacritice, majuscule, fără punctuație.
+
+    strip_prefix=True elimină prefixul de tip (MUNICIPIUL/COMUNA/…) din sursele de populație.
+    """
+    if s is None:
+        return ""
+    s = _fara_diacritice(str(s)).upper()
+    s = re.sub(r"[-.]", " ", s)          # cratime/puncte → spațiu
+    s = re.sub(r"[^A-Z0-9 ]", "", s)     # restul punctuației
+    s = re.sub(r"\s+", " ", s).strip()
+    if strip_prefix:
+        parts = s.split(" ", 1)
+        if parts[0] in _PREFIXE and len(parts) > 1:
+            s = parts[1].strip()
+    return s
 
 
 def engine():
