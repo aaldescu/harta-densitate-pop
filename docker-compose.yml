@@ -28,11 +28,14 @@ services:
     ports:
       - "8000:8000"
 
-  # Valhalla — rutare/izocrone (Faza 2b). La prima pornire descarcă OSM România
-  # și construiește tile-urile (durează + ocupă disc); apoi servește pe :8002.
+  # Valhalla — rutare/izocrone (Faza 2b). NU pornește automat (profil "routing"),
+  # ca build-ul greu de la prima pornire să nu blocheze frontend/backend la deploy.
+  # Pornește-l separat:  docker compose --profile routing up -d valhalla
+  # (tile-urile persistă în valhalla_data → pornirile următoare sunt rapide).
   valhalla:
     image: ghcr.io/gis-ops/docker-valhalla/valhalla:latest
     container_name: harta_valhalla
+    profiles: ["routing"]
     ports:
       - "8002:8002"
     volumes:

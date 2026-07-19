@@ -109,10 +109,11 @@ Verifici: `curl .../health` → `date_incarcate:true`. Datele rămân după oric
 Pui un punct pe hartă și analizezi zona, în 3 moduri:
 
 - **Cerc (2a)** — populația într-o rază, ponderată gravitațional `Σ pop·e^(−0.5·d)`, cu breakdown pe inele de 1 km. *Funcționează din cutie* (doar DuckDB).
-- **Izocronă (2b)** — populația care ajunge la punct în X minute (pe jos/mașină/bicicletă). Necesită **Valhalla**:
+- **Izocronă (2b)** — populația care ajunge la punct în X minute (pe jos/mașină/bicicletă). Necesită **Valhalla**, pornit separat (nu blochează deploy-ul aplicației):
   ```bash
-  docker compose up -d valhalla   # prima pornire: descarcă OSM RO + build tiles (durează)
+  docker compose --profile routing up -d valhalla   # prima pornire: descarcă OSM RO + build tiles (durează, dar persistă)
   ```
+  Fără el, tab-ul „Izocronă" primește 503 grațios; restul aplicației merge.
 - **Concurență (2c)** — model Huff: cota de piață a unui magazin nou vs. concurența din OSM. Necesită tabelul `poi`:
   ```bash
   cd etl && python build_poi.py   # extrage magazinele din data/romania.osm.pbf
