@@ -7,8 +7,12 @@
 # TOKEN = UPLOAD_TOKEN setat pe server (în .env).
 set -euo pipefail
 
-URL="${URL:?Setează URL (ex: URL=https://densitatepop.previewrun.de)}"
-TOKEN="${TOKEN:?Setează TOKEN (= UPLOAD_TOKEN de pe server)}"
+# Încarcă .env din rădăcina proiectului (dacă există) — poți pune acolo URL și UPLOAD_TOKEN.
+ENV_FILE="$(cd "$(dirname "$0")/.." && pwd)/.env"
+[ -f "$ENV_FILE" ] && set -a && . "$ENV_FILE" && set +a
+
+URL="${URL:?Setează URL în .env sau în comandă (ex: URL=https://densitatepop.previewrun.de)}"
+TOKEN="${TOKEN:-${UPLOAD_TOKEN:?Setează TOKEN sau UPLOAD_TOKEN (în .env sau în comandă)}}"
 DATA="$(cd "$(dirname "$0")/../data" && pwd)"
 
 # Întâi tiles (mai mic), apoi baza (declanșează reconectarea).
