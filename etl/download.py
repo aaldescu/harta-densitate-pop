@@ -52,6 +52,13 @@ def download_kontur() -> None:
     _download(KONTUR_URL, C.KONTUR_FILE, decompress_gz=True)
 
 
+OSM_URL = "https://download.geofabrik.de/europe/romania-latest.osm.pbf"
+
+
+def download_osm() -> None:
+    _download(OSM_URL, C.OSM_PBF)
+
+
 MANUAL = """
 Surse rămase cu descărcare MANUALĂ (portaluri interactive — salvează în data/):
 
@@ -78,4 +85,9 @@ if __name__ == "__main__":
             download_kontur()
         except Exception as e:  # noqa: BLE001
             print(f"Kontur eșuat ({e}). Verifică ediția curentă pe HDX.")
+    if do_all or "--osm" in args:
+        try:
+            download_osm()
+        except Exception as e:  # noqa: BLE001
+            print(f"OSM eșuat ({e}).")
     print(MANUAL)

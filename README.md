@@ -54,6 +54,23 @@ cd ../frontend && npm install && npm run dev   # → localhost:5173
 - Populație oficială (opțional): INS TEMPO POP107D, recensământ 2021 — **la nivel de localitate**
 - Geocoding stradă: OpenStreetMap (Nominatim / Photon)
 
+## Deploy (server)
+
+Datele (harta.duckdb ~107MB + tiles.pmtiles ~47MB) sunt prea mari pentru git.
+Le construiești **local** și le urci în prod prin backend:
+
+```bash
+# pe server: pune UPLOAD_TOKEN în .env, apoi pornește
+docker compose up -d          # backend pornește chiar fără date (date_incarcate:false)
+
+# local: construiește datele și urcă-le
+cd etl && make all            # → data/harta.duckdb + data/tiles.pmtiles
+URL=https://densitatepop.previewrun.de TOKEN=<UPLOAD_TOKEN> ./upload.sh
+```
+
+Backend-ul primește fișierele (`/admin/upload/{name}`, protejat cu token), le scrie în
+`/data` și reîncarcă baza automat. Verifici cu `curl $URL/health` → `date_incarcate:true`.
+
 ## Faza 2 — analiză vad (buton „📍 Vad zonă")
 
 Pui un punct pe hartă și analizezi zona, în 3 moduri:

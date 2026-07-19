@@ -24,6 +24,7 @@ export default defineConfig({
       "/catchment": backend,
       "/huff": backend,
       "/health": backend,
+      "/admin": backend,
     },
   },
 });

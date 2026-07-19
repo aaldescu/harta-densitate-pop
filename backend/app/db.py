@@ -1,4 +1,6 @@
-"""Conexiune DuckDB read-only. Fiecare request folosește un cursor separat."""
+"""Conexiune DuckDB read-only. Tolerantă dacă fișierul lipsește (se urcă via upload)."""
+import os
+
 import duckdb
 
 from .config import settings
@@ -7,10 +9,20 @@ _con: duckdb.DuckDBPyConnection | None = None
 
 
 def connect() -> None:
+    """Conectează dacă fișierul există; altfel rămâne neconectat (fără crash)."""
     global _con
-    if _con is None:
+    if _con is None and os.path.exists(settings.duckdb_path):
         _con = duckdb.connect(settings.duckdb_path, read_only=True)
         _con.execute("LOAD spatial;")
+
+
+def reconnect() -> None:
+    """Reîncarcă baza (după un upload nou al fișierului)."""
+    global _con
+    if _con is not None:
+        _con.close()
+        _con = None
+    connect()
 
 
 def disconnect() -> None:
@@ -20,8 +32,11 @@ def disconnect() -> None:
         _con = None
 
 
+def is_connected() -> bool:
+    return _con is not None
+
+
 def cursor() -> duckdb.DuckDBPyConnection:
-    """Cursor izolat (thread-safe) pentru un request."""
     if _con is None:
-        raise RuntimeError("DuckDB neinițializat.")
+        raise RuntimeError("Baza de date nu e încărcată (urcă harta.duckdb via /admin/upload).")
     return _con.cursor()

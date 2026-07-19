@@ -17,12 +17,13 @@ services:
   backend:
     build: ./backend
     container_name: harta_backend
-    env_file: .env          # doar GEOCODER_URL (opțional)
+    env_file: .env          # GEOCODER_URL + UPLOAD_TOKEN
     volumes:
-      - ./data:/data:ro     # harta.duckdb + tiles.pmtiles (produse de ETL)
+      - ./data:/data        # rw: datele se urcă prin /admin/upload
     environment:
       DUCKDB_PATH: /data/harta.duckdb
       PMTILES_PATH: /data/tiles.pmtiles
+      DATA_DIR: /data
       VALHALLA_URL: http://valhalla:8002
     ports:
       - "8000:8000"
