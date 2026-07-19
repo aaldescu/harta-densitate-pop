@@ -19,7 +19,7 @@ services:
     container_name: harta_backend
     env_file: .env          # GEOCODER_URL + UPLOAD_TOKEN
     volumes:
-      - ./data:/data        # rw: datele se urcă prin /admin/upload
+      - harta_data:/data    # named volume PERSISTENT (supraviețuiește redeploy-urilor Dokploy)
     environment:
       DUCKDB_PATH: /data/harta.duckdb
       PMTILES_PATH: /data/tiles.pmtiles
@@ -36,11 +36,14 @@ services:
     ports:
       - "8002:8002"
     volumes:
-      - ./data/valhalla:/custom_files
+      - valhalla_data:/custom_files   # named volume persistent (tile-urile Valhalla)
     environment:
       tile_urls: https://download.geofabrik.de/europe/romania-latest.osm.pbf
       server_threads: 2
       use_tiles_ignore_pbf: "True"
 
-# Fără server de bază de date: DuckDB și PMTiles sunt fișiere în ./data.
-# ETL-ul (folderul etl/) le produce; backend-ul doar le citește.
+# Named volumes — persistente între redeploy-uri (Dokploy nu le șterge).
+# Datele (harta.duckdb + tiles.pmtiles) se pun în `harta_data` (vezi README → Deploy).
+volumes:
+  harta_data:
+  valhalla_data:

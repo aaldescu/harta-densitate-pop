@@ -76,22 +76,33 @@ cd ../frontend && npm install && npm run dev      # → localhost:5173
 - Populație oficială (opțional): INS TEMPO POP107D, recensământ 2021 — **la nivel de localitate**
 - Geocoding stradă: OpenStreetMap (Nominatim / Photon)
 
-## Deploy (server)
+## Deploy (server / Dokploy)
 
-Datele (harta.duckdb ~107MB + tiles.pmtiles ~47MB) sunt prea mari pentru git.
-Le construiești **local** și le urci în prod prin backend:
+Datele (harta.duckdb ~107MB + tiles.pmtiles ~47MB) sunt prea mari pentru git și
+containerele sunt **efemere** (se resetează la redeploy). De aceea `/data` e un
+**named volume persistent** (`harta_data` în docker-compose) — supraviețuiește redeploy-urilor.
 
+Backend-ul pornește și fără date (`date_incarcate:false`), deci deploy-ul nu crapă.
+Pui datele **o singură dată** (persistă apoi în volum):
+
+**Varianta A — `docker cp` (cea mai sigură, ocolește orice proxy):**
 ```bash
-# pe server: pune UPLOAD_TOKEN în .env, apoi pornește
-docker compose up -d          # backend pornește chiar fără date (date_incarcate:false)
-
-# local: construiește datele și urcă-le
-cd etl && make all            # → data/harta.duckdb + data/tiles.pmtiles
-URL=https://densitatepop.previewrun.de TOKEN=<UPLOAD_TOKEN> ./upload.sh
+# local: copiază pe server
+scp data/tiles.pmtiles data/harta.duckdb USER@SERVER:/tmp/
+# pe server: găsește containerul și copiază în volum
+docker ps | grep backend                       # ex. harta_backend
+docker cp /tmp/tiles.pmtiles harta_backend:/data/
+docker cp /tmp/harta.duckdb  harta_backend:/data/
+docker restart harta_backend                    # reîncarcă baza
 ```
 
-Backend-ul primește fișierele (`/admin/upload/{name}`, protejat cu token), le scrie în
-`/data` și reîncarcă baza automat. Verifici cu `curl $URL/health` → `date_incarcate:true`.
+**Varianta B — upload HTTP** (necesită backend accesibil pe domeniu propriu în Dokploy;
+prin proxy-ul vite se poate împotmoli la fișiere mari):
+```bash
+cd etl && URL=https://api.densitatepop.previewrun.de ./upload.sh   # UPLOAD_TOKEN din .env
+```
+
+Verifici: `curl .../health` → `date_incarcate:true`. Datele rămân după orice redeploy.
 
 ## Faza 2 — analiză vad (buton „📍 Vad zonă")
 
