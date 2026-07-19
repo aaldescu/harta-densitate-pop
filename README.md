@@ -54,6 +54,23 @@ cd ../frontend && npm install && npm run dev   # → localhost:5173
 - Populație oficială (opțional): INS TEMPO POP107D, recensământ 2021 — **la nivel de localitate**
 - Geocoding stradă: OpenStreetMap (Nominatim / Photon)
 
+## Faza 2 — analiză vad (buton „📍 Vad zonă")
+
+Pui un punct pe hartă și analizezi zona, în 3 moduri:
+
+- **Cerc (2a)** — populația într-o rază, ponderată gravitațional `Σ pop·e^(−0.5·d)`, cu breakdown pe inele de 1 km. *Funcționează din cutie* (doar DuckDB).
+- **Izocronă (2b)** — populația care ajunge la punct în X minute (pe jos/mașină/bicicletă). Necesită **Valhalla**:
+  ```bash
+  docker compose up -d valhalla   # prima pornire: descarcă OSM RO + build tiles (durează)
+  ```
+- **Concurență (2c)** — model Huff: cota de piață a unui magazin nou vs. concurența din OSM. Necesită tabelul `poi`:
+  ```bash
+  cd etl && python build_poi.py   # extrage magazinele din data/romania.osm.pbf
+  # (descarcă întâi: curl -L https://download.geofabrik.de/europe/romania-latest.osm.pbf -o data/romania.osm.pbf)
+  ```
+
+Endpoint-uri: `/catchment`, `/catchment/isochrone`, `/huff`.
+
 ## Note
 
 - **Populația UAT** e estimată prin însumarea hexagoanelor Kontur din fiecare comună

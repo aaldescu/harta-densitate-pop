@@ -5,6 +5,9 @@ services:
     working_dir: /app
     volumes:
       - ./frontend:/app
+    environment:
+      BACKEND_URL: http://backend:8000   # proxy vite → containerul backend
+      ALLOWED_HOSTS: "true"              # permite orice host (dev server în spatele proxy-ului)
     command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
     ports:
       - "5173:5173"
@@ -20,8 +23,23 @@ services:
     environment:
       DUCKDB_PATH: /data/harta.duckdb
       PMTILES_PATH: /data/tiles.pmtiles
+      VALHALLA_URL: http://valhalla:8002
     ports:
       - "8000:8000"
+
+  # Valhalla — rutare/izocrone (Faza 2b). La prima pornire descarcă OSM România
+  # și construiește tile-urile (durează + ocupă disc); apoi servește pe :8002.
+  valhalla:
+    image: ghcr.io/gis-ops/docker-valhalla/valhalla:latest
+    container_name: harta_valhalla
+    ports:
+      - "8002:8002"
+    volumes:
+      - ./data/valhalla:/custom_files
+    environment:
+      tile_urls: https://download.geofabrik.de/europe/romania-latest.osm.pbf
+      server_threads: 2
+      use_tiles_ignore_pbf: "True"
 
 # Fără server de bază de date: DuckDB și PMTiles sunt fișiere în ./data.
 # ETL-ul (folderul etl/) le produce; backend-ul doar le citește.
