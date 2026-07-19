@@ -13,7 +13,8 @@ def connect() -> None:
     global _con
     if _con is None and os.path.exists(settings.duckdb_path):
         _con = duckdb.connect(settings.duckdb_path, read_only=True)
-        _con.execute("LOAD spatial;")
+        # INSTALL (nu doar LOAD) — containerul poate să nu aibă extensia în cache.
+        _con.execute("INSTALL spatial; LOAD spatial;")
 
 
 def reconnect() -> None:

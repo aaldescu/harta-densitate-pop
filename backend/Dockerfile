@@ -5,6 +5,9 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
+# Pre-instalează extensia spatial DuckDB în imagine (evită descărcarea la runtime).
+RUN python -c "import duckdb; duckdb.connect(':memory:').execute('INSTALL spatial;')"
+
 COPY app ./app
 
 EXPOSE 8000
