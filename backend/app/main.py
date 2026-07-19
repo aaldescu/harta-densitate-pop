@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
 from . import db
+from .catchment import router as catchment_router
 from .config import settings
 from .search import router as search_router
 
@@ -23,6 +24,7 @@ app.add_middleware(
 )
 
 app.include_router(search_router)
+app.include_router(catchment_router)
 
 
 @app.get("/health")

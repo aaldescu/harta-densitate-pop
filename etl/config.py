@@ -26,6 +26,10 @@ JUDET_4326 = DATA_DIR / "judete_4326.gpkg"
 KONTUR_4326 = DATA_DIR / "kontur_4326.gpkg"
 KONTUR_3844 = DATA_DIR / "kontur_3844.gpkg"
 
+# OSM pentru POI-uri (concurență, Faza 2c) — extract Geofabrik România.
+OSM_PBF = DATA_DIR / "romania.osm.pbf"
+POI_SHOP_TYPES = ("supermarket", "convenience", "mall", "department_store")
+
 # CRS-uri. Pentru Stereo70 folosim proj4 EXPLICIT cu +towgs84 (7 parametri) ca să
 # evităm descărcarea intermitentă de grile PROJ peste rețea (transformare deterministă).
 PROJ4_STEREO70 = (
