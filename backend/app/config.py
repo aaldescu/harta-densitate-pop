@@ -2,21 +2,21 @@ from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# .env din rădăcina proiectului (backend/app/config.py → parents[2]).
-_ROOT_ENV = Path(__file__).resolve().parents[2] / ".env"
+_ROOT = Path(__file__).resolve().parents[2]
+_ROOT_ENV = _ROOT / ".env"
 
 
 class Settings(BaseSettings):
-    database_url: str = ""
-    # Geocoder pentru căutarea pe stradă. În producție: Photon self-host.
+    # Fișiere (arhitectură fără server DB).
+    duckdb_path: str = str(_ROOT / "data" / "harta.duckdb")
+    pmtiles_path: str = str(_ROOT / "data" / "tiles.pmtiles")
+
+    # Geocoder pentru căutarea pe stradă (în producție: Photon self-host).
     geocoder_url: str = "https://nominatim.openstreetmap.org"
-    # Limităm căutarea pe stradă la România.
     geocoder_countrycodes: str = "ro"
-    # User-Agent obligatoriu pentru Nominatim public.
     geocoder_user_agent: str = "harta-densitate-pop/0.1"
 
-    class Config:
-        env_file = ".env"
+    model_config = SettingsConfigDict(env_file=str(_ROOT_ENV), extra="ignore")
 
 
 settings = Settings()

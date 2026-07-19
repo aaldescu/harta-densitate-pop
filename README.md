@@ -3,59 +3,62 @@
 Platformă web de *location intelligence* pentru retail. **Faza 1:** harta densității
 populației cu căutare pe județ / comună / stradă.
 
-Backend Python (FastAPI) + PostGIS + vector tiles, frontend MapLibre GL.
-Arhitectura completă: [docs/arhitectura.md](docs/arhitectura.md).
+Arhitectură **bazată pe fișiere, fără server de bază de date**:
+- **DuckDB** (un fișier) — căutare + interogări spațiale
+- **PMTiles** (un fișier) — harta (vector tiles), citit direct de MapLibre
+- **FastAPI** — API subțire (căutare, detalii, geocoding)
+- **MapLibre GL** — frontend
+
+Detalii: [docs/arhitectura.md](docs/arhitectura.md).
 
 ## Structură
 
 ```
-db/            schema PostGIS (init.sql)
-etl/           pipeline de date (Python): descărcare, procesare, încărcare
-backend/       API FastAPI: vector tiles + căutare
+etl/           pipeline de date (Python + ogr2ogr + tippecanoe)
+  build_duckdb.py   → data/harta.duckdb + GeoJSON-uri
+  build_tiles.sh    → data/tiles.pmtiles
+backend/       API FastAPI (DuckDB + servire PMTiles)
 frontend/      hartă MapLibre + căutare (Vite)
-docker-compose.yml   PostGIS + backend
+data/          fișierele de date (gitignored)
 ```
 
-## Pornire rapidă (cu date de test)
+## Cerințe
 
-Cel mai rapid mod de a vedea stack-ul funcțional, fără descărcările mari:
+- Python 3.12+
+- GDAL/ogr2ogr — `brew install gdal`
+- tippecanoe — `brew install tippecanoe`
+- Node 18+ (frontend)
 
-```bash
-# 1. Pornește PostGIS + backend
-docker compose up -d db backend
-
-# 2. Populează cu date SINTETICE de test
-cd etl
-pip install -r requirements.txt
-python seed.py            # câteva orașe + hexagoane de test
-
-# 3. Pornește frontend-ul
-cd ../frontend
-npm install
-npm run dev               # http://localhost:5173
-```
-
-## Cu date reale
+## Pornire
 
 ```bash
-cd etl
-python download.py        # descarcă Kontur + afișează pașii manuali (UAT, TEMPO, RPL)
-# → descarcă manual limitele UAT/județe, TEMPO POP107, recensământ (vezi output)
-# → verifică numele coloanelor și ajustează COL_* în etl/config.py
-make all                  # build_uat + build_hex → PostGIS
+# 1. Surse de date (limite UAT/județe + Kontur; TEMPO/RPL opțional — vezi output)
+cd etl && pip install -r requirements.txt
+python download.py
+
+# 2. Construiește DuckDB + PMTiles
+make all                 # = build_duckdb.py + build_tiles.sh
+
+# 3. Backend
+cd ../backend && pip install -r requirements.txt
+uvicorn app.main:app --port 8000        # → localhost:8000
+
+# 4. Frontend
+cd ../frontend && npm install && npm run dev   # → localhost:5173
 ```
 
 ## Surse de date
 
 - Limite administrative: [geo-spatial.org (ANCPI)](https://geo-spatial.org/ghiduri/procesari-etl/administrative-boundaries/ro-admin-lau-polygon/)
-- Populație anuală UAT: INS TEMPO-Online, seria POP107
-- Recensământ 2021 (referință): [recensamantromania.ro](https://www.recensamantromania.ro/rezultate-rpl-2021/rezultate-definitive/)
-- Densitate fină H3 400m: [Kontur Population România (HDX)](https://data.humdata.org/dataset/kontur-population-romania)
+- Densitate fină H3 400m + populație modelată: [Kontur Population România (HDX)](https://data.humdata.org/dataset/kontur-population-romania)
+- Populație oficială (opțional): INS TEMPO POP107D, recensământ 2021 — **la nivel de localitate**
 - Geocoding stradă: OpenStreetMap (Nominatim / Photon)
 
 ## Note
 
-- Densitatea se calculează în EPSG:3844 (Stereo 70), proiecția egal-arie a României.
-- Geometriile se stochează în EPSG:3857 pentru vector tiles (ST_AsMVT).
-- În producție: geocoder **Photon self-host** (Nominatim public are rate-limit).
-- **Faza 2** (vad comercial: catchment, model Huff) folosește aceeași bază PostGIS.
+- **Populația UAT** e estimată prin însumarea hexagoanelor Kontur din fiecare comună
+  (total țară ~19,9 mil., aproape de recensământ). Pentru cifre oficiale de recensământ,
+  descarcă tabelul RPL/TEMPO **pe localități** (nu pe județ) și rulează din nou.
+- Suprafețele se calculează în Stereo70 (EPSG:3844); reproiectarea la 4326 se face cu ogr2ogr.
+- Căutarea e insensibilă la diacritice („brasov" găsește „Brașov").
+- **Faza 2** (vad comercial: catchment, model Huff) folosește aceleași funcții spațiale DuckDB.

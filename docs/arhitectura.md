@@ -2,6 +2,13 @@
 
 **Scop:** platformă web de *location intelligence* pentru retail. Faza 1 = harta densității populației cu căutare pe județ / comună / stradă. Fazele următoare adaugă analiză de vad comercial și profil de locuitori.
 
+> **⚠️ Actualizare implementare (Faza 1):** stack-ul de date a fost schimbat de la PostGIS la o arhitectură **bazată pe fișiere — DuckDB + PMTiles**, pentru a elimina serverul de bază de date (și problemele de conectare aferente). Secțiunile de mai jos care descriu PostGIS/`ST_AsMVT`/tile server reflectă planul inițial; implementarea reală:
+> - **DuckDB** (`data/harta.duckdb`) — tabele `judet`, `uat`, `hex_400m`; căutare + point-in-polygon + agregări.
+> - **PMTiles** (`data/tiles.pmtiles`, generat cu tippecanoe) — vector tiles citite direct de MapLibre.
+> - **Reproiectare cu ogr2ogr** (GDAL); suprafețe în Stereo70; geometrie de afișare în 4326.
+> - **Populația UAT** = suma hexagoanelor Kontur per comună (modelată; ~19,9 mil. total), până la integrarea tabelelor oficiale RPL/TEMPO pe localități.
+> - Formulele de densitate (secțiunea 6) rămân valabile; se schimbă doar *unde* se stochează rezultatul. PostGIS redevine opțiune la Faza 2 dacă e nevoie.
+
 ---
 
 ## 1. Principii de proiectare

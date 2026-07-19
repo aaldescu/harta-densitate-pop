@@ -1,33 +1,28 @@
-"""Utilitare partajate ETL."""
+"""Utilitare partajate ETL (pure Python — fără dependențe grele)."""
 import re
 import unicodedata
 
-import geopandas as gpd
-from sqlalchemy import create_engine, text
-
-from config import DATABASE_URL, SRID_AREA, SRID_STORAGE
-
-# Prefixe de tip UAT care apar în sursele de populație (RPL, TEMPO), nu în geometrie.
 _PREFIXE = ("MUNICIPIUL", "MUNICIPIU", "ORASUL", "ORAS", "COMUNA", "SECTORUL", "SECTOR")
+_RE_SECTOR = re.compile(r"SECTOR(?:UL)?\s*([1-6])")
+
+# Praguri clase densitate (loc/km²), aceleași peste tot.
+_PRAGURI = [10, 50, 100, 500, 1500, 5000]
 
 
 def _fara_diacritice(s: str) -> str:
-    # ă/â→a, î→i, ș/ş→s, ț/ţ→t prin descompunere Unicode + eliminarea semnelor.
     return "".join(
         c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c)
     )
 
 
 def norm_nume(s: str, strip_prefix: bool = False) -> str:
-    """Normalizează un nume pentru matching: fără diacritice, majuscule, fără punctuație.
-
-    strip_prefix=True elimină prefixul de tip (MUNICIPIUL/COMUNA/…) din sursele de populație.
-    """
+    """Normalizează un nume: fără diacritice, majuscule, fără punctuație.
+    strip_prefix=True elimină prefixul de tip (MUNICIPIUL/COMUNA/…)."""
     if s is None:
         return ""
     s = _fara_diacritice(str(s)).upper()
-    s = re.sub(r"[-.]", " ", s)          # cratime/puncte → spațiu
-    s = re.sub(r"[^A-Z0-9 ]", "", s)     # restul punctuației
+    s = re.sub(r"[-.]", " ", s)
+    s = re.sub(r"[^A-Z0-9 ]", "", s)
     s = re.sub(r"\s+", " ", s).strip()
     if strip_prefix:
         parts = s.split(" ", 1)
@@ -36,30 +31,23 @@ def norm_nume(s: str, strip_prefix: bool = False) -> str:
     return s
 
 
-def engine():
-    return create_engine(DATABASE_URL)
+def cheie(judet: str, nume: str, strip_prefix: bool) -> str:
+    """Cheie de matching (județ|nume). Sectoarele Bucureștiului canonizate separat."""
+    m = _RE_SECTOR.search(norm_nume(nume))
+    if m:
+        return "BUCURESTI|SECTOR " + m.group(1)
+    return norm_nume(judet) + "|" + norm_nume(nume, strip_prefix=strip_prefix)
 
 
-def area_kmp(gdf: gpd.GeoDataFrame) -> "gpd.GeoSeries":
-    """Suprafață în km² calculată în proiecție egal-arie (Stereo 70)."""
-    return gdf.to_crs(SRID_AREA).geometry.area / 1_000_000.0
-
-
-def clasa_densitate(d: float) -> int | None:
-    """Aceleași praguri ca funcția SQL clasa_densitate() — vezi db/init.sql."""
+def clasa_densitate(d) -> int | None:
     if d is None:
         return None
-    for i, prag in enumerate([10, 50, 100, 500, 1500, 5000]):
+    for i, prag in enumerate(_PRAGURI):
         if d < prag:
             return i
     return 6
 
 
-def write_table(gdf: gpd.GeoDataFrame, table: str) -> None:
-    """Scrie un GeoDataFrame în PostGIS (geometrie reproiectată la SRID_STORAGE)."""
-    gdf = gdf.to_crs(SRID_STORAGE)
-    eng = engine()
-    with eng.begin() as conn:
-        conn.execute(text(f"TRUNCATE TABLE {table} CASCADE"))
-    gdf.to_postgis(table, eng, if_exists="append", index=False)
-    print(f"  → scris {len(gdf)} rânduri în {table}")
+def titlu_ro(s: str) -> str:
+    """Curăță capitalizarea neregulată din sursă (ex. „NăSturelu" → „Năsturelu")."""
+    return str(s).title() if s else ""

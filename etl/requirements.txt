@@ -1,10 +1,8 @@
-geopandas==1.0.1
+# Reproiectarea folosește ogr2ogr (GDAL — instalează separat: brew install gdal).
+# Tiles: tippecanoe (brew install tippecanoe).
+duckdb==1.1.3
 pandas==2.2.3
-shapely==2.0.6
-pyproj==3.7.0
-SQLAlchemy==2.0.36
-GeoAlchemy2==0.16.0
-psycopg2-binary==2.9.10
 openpyxl==3.1.5
+xlrd==2.0.1
 requests==2.32.3
 python-dotenv==1.0.1

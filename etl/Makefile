@@ -1,6 +1,7 @@
-# Pipeline ETL. Rulează din folderul etl/ după ce DB (docker) e pornit.
+# Pipeline ETL (arhitectură bazată pe fișiere: DuckDB + PMTiles).
+# Necesită: python deps (requirements.txt), GDAL/ogr2ogr, tippecanoe.
 
-.PHONY: install download seed uat hex all
+.PHONY: install download data tiles all
 
 install:
 	pip install -r requirements.txt
@@ -8,16 +9,14 @@ install:
 download:
 	python download.py
 
-# Date sintetice de test (fără descărcări) — pentru a valida stack-ul.
-seed:
-	python seed.py
+# Construiește harta.duckdb + uat.geojson + hex.geojson din sursele descărcate.
+data:
+	python build_duckdb.py
 
-uat:
-	python build_uat.py
+# Generează tiles.pmtiles din GeoJSON-uri.
+tiles:
+	./build_tiles.sh
 
-hex:
-	python build_hex.py
-
-# Pipeline complet cu date reale (necesită data/ populat — vezi download).
-all: uat hex
-	@echo "ETL complet."
+# Pipeline complet.
+all: data tiles
+	@echo "ETL complet: harta.duckdb + tiles.pmtiles"

@@ -4,11 +4,11 @@ import { defineConfig } from "vite";
 export default defineConfig({
   server: {
     proxy: {
-      "/tiles": "http://localhost:8000",
-      "/search": "http://localhost:8000",
-      "/area": "http://localhost:8000",
-      "/stats": "http://localhost:8000",
-      "/health": "http://localhost:8000",
+      "/tiles.pmtiles": "http://127.0.0.1:8000",
+      "/search": "http://127.0.0.1:8000",
+      "/area": "http://127.0.0.1:8000",
+      "/stats": "http://127.0.0.1:8000",
+      "/health": "http://127.0.0.1:8000",
     },
   },
 });

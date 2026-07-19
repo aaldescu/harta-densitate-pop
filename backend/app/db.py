@@ -1,24 +1,27 @@
-import asyncpg
+"""Conexiune DuckDB read-only. Fiecare request folosește un cursor separat."""
+import duckdb
 
 from .config import settings
 
-_pool: asyncpg.Pool | None = None
+_con: duckdb.DuckDBPyConnection | None = None
 
 
-async def connect() -> None:
-    global _pool
-    if _pool is None:
-        _pool = await asyncpg.create_pool(settings.database_url, min_size=1, max_size=10)
+def connect() -> None:
+    global _con
+    if _con is None:
+        _con = duckdb.connect(settings.duckdb_path, read_only=True)
+        _con.execute("LOAD spatial;")
 
 
-async def disconnect() -> None:
-    global _pool
-    if _pool is not None:
-        await _pool.close()
-        _pool = None
+def disconnect() -> None:
+    global _con
+    if _con is not None:
+        _con.close()
+        _con = None
 
 
-def pool() -> asyncpg.Pool:
-    if _pool is None:
-        raise RuntimeError("Pool-ul DB nu este inițializat. A fost apelat connect()?")
-    return _pool
+def cursor() -> duckdb.DuckDBPyConnection:
+    """Cursor izolat (thread-safe) pentru un request."""
+    if _con is None:
+        raise RuntimeError("DuckDB neinițializat.")
+    return _con.cursor()
